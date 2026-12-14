@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ريالي | إدارة المال الشخصي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- 1. شاشة تسجيل الدخول -->
+    <section id="screen-login" class="screen active">
+      <div class="logo-box">
+        <img src="/logo.jpg" alt="شعار ريالي" style="width:96px; height:96px; border-radius:26px; object-fit:cover; box-shadow:0 10px 24px rgba(0,76,151,0.25);" />
+        <div class="logo-title">ريالي</div>
+        <div class="logo-sub">إدارة مالية شخصية لكل ريال</div>
+      </div>
+
+      <div class="card">
+        <div class="input-group">
+          <label>اسم المستخدم</label>
+          <input id="auth-username" type="text" placeholder="أدخل اسم المستخدم" />
+        </div>
+        <div class="input-group">
+          <label>كلمة المرور</label>
+          <input id="auth-password" type="password" placeholder="••••••••" />
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn-primary" onclick="handleAuth('login')">تسجيل الدخول</button>
+          <button class="btn-secondary" onclick="handleAuth('register')">إنشاء حساب جديد</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. شاشة الإدخال السريع -->
+    <section id="screen-quick" class="screen">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:900; font-size:18px;">تسجيل مصروف جديد</span>
+        <span id="live-clock" style="font-size:12px; color:var(--text-muted); font-weight:700;"></span>
+      </div>
+
+      <div class="card" style="text-align:center;">
+        <div style="font-size:13px; font-weight:800; color:var(--text-muted);">كم صرفت الآن؟ (ريال)</div>
+        <input id="exp-amount" class="amount-input" type="number" step="0.01" placeholder="0" inputmode="decimal" />
+      </div>
+
+      <div>
+        <div style="font-size:13px; font-weight:800; color:var(--text-muted); margin-bottom:8px;">الفئة</div>
+        <div id="category-chips" class="grid-2"></div>
+      </div>
+
+      <div>
+        <div style="font-size:13px; font-weight:800; color:var(--text-muted); margin-bottom:8px;">طريقة الدفع</div>
+        <div id="payment-chips" class="grid-3">
+          <div class="chip selected" data-pay="بطاقة" onclick="selectPayment(this)">💳 بطاقة</div>
+          <div class="chip" data-pay="كاش" onclick="selectPayment(this)">💵 كاش</div>
+          <div class="chip" data-pay="تحويل" onclick="selectPayment(this)">🏦 تحويل</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px 14px;">
+        <div class="input-group" style="margin-bottom:8px;">
+          <label>ملاحظة / اسم المكان (اختياري)</label>
+          <input id="exp-note" type="text" placeholder="مثال: بنده، ستاربكس..." />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="receipt-label" style="font-size:13px; font-weight:800;">📷 صورة الفاتورة (اختياري)</span>
+          <label class="btn-secondary" style="cursor:pointer;">
+            اختيار صورة
+            <input id="exp-receipt" type="file" accept="image/*" capture="environment" hidden onchange="onReceiptSelected(this)" />
+          </label>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="submitExpense()">حفظ المصروف</button>
+    </section>
+
+    <!-- 3. الواجهة الرئيسية -->
+    <section id="screen-dashboard" class="screen">
+      <div class="top-header">
+        <div>
+          <div style="font-size:12px; opacity:0.85; font-weight:700;">أهلاً بك،</div>
+          <div id="dash-username" style="font-size:20px; font-weight:900;">—</div>
+        </div>
+        <div id="dash-avg" class="avg-badge">متوسط الصرف اليومي: 0 ر.س</div>
+      </div>
+
+      <div id="dash-alert" class="alert-banner" style="display:none;"></div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; font-weight:800; color:var(--text-muted);">المصروف اليوم إلى الآن</span>
+          <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="editDailyLimit()">
+            الحد: <span id="dash-limit">200</span> ر.س ✏️
+          </button>
+        </div>
+        <div id="dash-today-total" style="font-size:34px; font-weight:900; color:var(--primary); margin-top:4px;">0 <span style="font-size:16px;">ريال</span></div>
+        <div class="progress-track">
+          <div id="dash-progress" class="progress-fill" style="width:0%;"></div>
+        </div>
+        <div id="dash-percent" style="font-size:12px; font-weight:700; color:var(--text-muted);">0% من الحد اليومي</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:15px; font-weight:900; margin-bottom:8px;">عمليات اليوم</div>
+        <div id="today-list"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:15px; font-weight:900; margin-bottom:8px;">الأيام السابقة</div>
+        <div id="prev-days-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. التقارير والثيمات -->
+    <section id="screen-reports" class="screen">
+      <div style="font-weight:900; font-size:18px;">التقارير والإعدادات</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div style="font-size:12px; color:var(--text-muted); font-weight:800;">صرف الشهر</div>
+          <div id="rep-month" style="font-size:22px; font-weight:900; color:var(--primary);">0 ر.س</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; color:var(--text-muted); font-weight:800;">صرف السنة</div>
+          <div id="rep-year" style="font-size:22px; font-weight:900; color:var(--primary);">0 ر.س</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:900; margin-bottom:10px;">توزيع صرف الشهر حسب الفئات</div>
+        <div id="rep-categories"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <span style="font-size:14px; font-weight:900;">الوضع الداكن</span>
+          <button class="btn-secondary" onclick="toggleDarkMode()">🌙 تبديل الوضع</button>
+        </div>
+        <div style="font-size:14px; font-weight:900; margin-bottom:10px;">ثيمات فئات الريال السعودي</div>
+        <div class="grid-3">
+          <div class="chip" onclick="changeTheme('default')">الراجحي (أزرق)</div>
+          <div class="chip" onclick="changeTheme('500')">500 ريال</div>
+          <div class="chip" onclick="changeTheme('100')">100 ريال</div>
+          <div class="chip" onclick="changeTheme('50')">50 ريال</div>
+          <div class="chip" onclick="changeTheme('10')">10 ريال</div>
+          <div class="chip" onclick="changeTheme('5')">5 ريال</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:900; margin-bottom:8px;">إضافة فئة مخصصة</div>
+        <div style="display:flex; gap:8px;">
+          <input id="new-cat-name" type="text" placeholder="اسم الفئة (مثال: قهوة)" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text);" />
+          <button class="btn-secondary" onclick="addCategory()">إضافة</button>
+        </div>
+      </div>
+    </section>
+
+    <nav id="bottom-nav" class="bottom-nav" style="display:none;">
+      <button class="nav-btn" data-nav="dashboard" onclick="navigate('dashboard')">🏠<span>الرئيسية</span></button>
+      <button class="nav-btn active" data-nav="quick" onclick="navigate('quick')">➕<span>صرف جديد</span></button>
+      <button class="nav-btn" data-nav="reports" onclick="navigate('reports')">📊<span>التقارير</span></button>
+      <button class="nav-btn" onclick="logout()">🔒<span>خروج</span></button>
+    </nav>
+  </div>
+
+  <!-- Modal تفاصيل اليوم -->
+  <div id="day-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span id="modal-title" style="font-weight:900; font-size:16px;">تفاصيل اليوم</span>
+        <button class="btn-secondary" onclick="closeModal()">إغلاق</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

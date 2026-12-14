@@ -1,0 +1,16 @@
+{
+  "name": "riyali-app",
+  "version": "1.0.0",
+  "description": "تطبيق ريالي لإدارة المال الشخصي",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
