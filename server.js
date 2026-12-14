@@ -200,6 +200,8 @@ app.delete('/api/expenses/:id', authMiddleware, (req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`Riyali server running at http://localhost:${PORT}`);
-});
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`Riyali running on ${PORT}`));
+}
+module.exports = app;
